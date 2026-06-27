@@ -242,11 +242,11 @@
     ];
 
     const EVENT_TYPES = {
-        KID: { emoji: '🏃', name: '熊孩子', type: 'bad', speed: 1.5, dps: 3, hp: 1 },
-        SHEEP: { emoji: '🐑', name: '绵羊', type: 'sheep_random', speed: 0.5, dps: 1.5, hp: 2 },
-        COW: { emoji: '🐄', name: '奶牛', type: 'sheep_random', speed: 0.4, dps: 2, hp: 3 },
-        UNKNOWN_BUG: { emoji: '❓', name: '未知昆虫', type: 'unknown_bug', speed: 0, dps: 0, hp: 1, spawnOnPlant: true },
-        TOURIST: { emoji: '🚶', name: '游客', type: 'tourist_random', speed: 2.5, hp: 1 }
+        KID: { emoji: '🏃', name: '熊孩子', type: 'bad', speed: 3.5, dps: 3, hp: 1, weight: 2 },
+        SHEEP: { emoji: '🐑', name: '绵羊', type: 'sheep_random', speed: 1.8, dps: 1.5, hp: 2, weight: 5 },
+        COW: { emoji: '🐄', name: '奶牛', type: 'sheep_random', speed: 1.5, dps: 2, hp: 3, weight: 5 },
+        UNKNOWN_BUG: { emoji: '❓', name: '未知昆虫', type: 'unknown_bug', speed: 0, dps: 0, hp: 1, spawnOnPlant: true, weight: 6 },
+        TOURIST: { emoji: '🚶', name: '游客', type: 'tourist_random', speed: 4.5, hp: 1, weight: 1 }
     };
 
     const SPECIFIC_BUGS = [
@@ -301,7 +301,7 @@
         if (eventSpawnInterval) clearInterval(eventSpawnInterval);
 
         gameLoopInterval = setInterval(gameTick, 50); // 每秒 20 次
-        eventSpawnInterval = setInterval(spawnRandomEvent, 2000);
+        eventSpawnInterval = setInterval(spawnRandomEvent, 1000); // 每秒尝试生成一次事件
     }
 
     function gameTick() {
@@ -415,17 +415,23 @@
     }
 
     function spawnRandomEvent() {
-        if (isGameOver || Math.random() > 0.6) return; // 40% 概率不生成
+        if (isGameOver || Math.random() > 0.8) return; // 80% 概率生成事件
 
         let availableEvents = [];
-        // 根据阶段开放不同事件
-        availableEvents.push(EVENT_TYPES.TOURIST);
-        if (currentStageIndex >= 1) availableEvents.push(EVENT_TYPES.KID);
-        if (currentStageIndex >= 2) {
-            availableEvents.push(EVENT_TYPES.SHEEP);
-            availableEvents.push(EVENT_TYPES.COW);
+        const addEvent = (event) => {
+            for(let i=0; i<event.weight; i++) availableEvents.push(event);
+        };
+
+        // 根据阶段开放不同事件并按照权重加入池子
+        addEvent(EVENT_TYPES.TOURIST);
+        if (currentStageIndex >= 1) {
+            addEvent(EVENT_TYPES.KID);
+            addEvent(EVENT_TYPES.SHEEP);
+            addEvent(EVENT_TYPES.COW);
         }
-        if (currentStageIndex >= 3) availableEvents.push(EVENT_TYPES.UNKNOWN_BUG);
+        if (currentStageIndex >= 2) {
+            addEvent(EVENT_TYPES.UNKNOWN_BUG);
+        }
 
         const config = availableEvents[Math.floor(Math.random() * availableEvents.length)];
         createEntity(config);
