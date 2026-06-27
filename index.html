@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>植物的一生</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: background 2s;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* UI 层 */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 100;
+            text-align: center;
+        }
+
+        #progress-wrapper {
+            width: 90%;
+            max-width: 500px;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            margin: 0 auto;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.1s linear;
+        }
+
+        #stage-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* 日志层 */
+        #log-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            height: 100px;
+            pointer-events: none;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .log-msg {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 5px;
+            font-size: 16px;
+            animation: fadeout 3s forwards;
+            opacity: 0;
+        }
+
+        /* 游戏场景 */
+        #ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 25vh;
+            background: #8B4513;
+            border-top: 15px solid #556B2F;
+            z-index: 10;
+        }
+
+        #plant {
+            position: absolute;
+            bottom: 25vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 120px;
+            line-height: 1;
+            z-index: 50;
+            transform-origin: bottom center;
+            animation: breathe 3s infinite ease-in-out;
+            cursor: pointer;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3));
+            transition: font-size 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .entity {
+            position: absolute;
+            font-size: 60px;
+            z-index: 60;
+            cursor: pointer;
+            user-select: none;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3));
+            transition: transform 0.1s;
+        }
+        
+        .entity:active {
+            transform: scale(0.8) !important;
+        }
+
+        .float-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 28px;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+            z-index: 200;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.5);
+        }
+
+        /* 结束画面 */
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-over h1 {
+            font-size: 48px;
+            color: #4CAF50;
+            margin: 0;
+        }
+
+        #game-over p {
+            font-size: 24px;
+            color: #333;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: translateX(-50%) scaleY(1); }
+            50% { transform: translateX(-50%) scaleY(1.05); }
+        }
+
+        @keyframes fadeout {
+            0% { opacity: 0; transform: translateY(20px); }
+            10%, 80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.2); }
+        }
+        
+        @keyframes walk {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg) translateY(-5px); }
+            75% { transform: rotate(-5deg) translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="ui-layer">
+        <div id="progress-wrapper">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="stage-text">种子期 0%</div>
+    </div>
+
+    <div id="game-over">
+        <h1>🎉 通关！</h1>
+        <p>你的植物成功结出了新的种子！</p>
+        <button onclick="startGame()">再来一局</button>
+    </div>
+
+    <div id="ground"></div>
+    <div id="plant" onpointerdown="touchPlant()">🌰</div>
+
+    <div id="log-container"></div>
+</div>
+
+<script>
+    // --- 游戏配置 ---
+    const STAGES = [
+        { threshold: 0, emoji: '🌰', name: '种子期', size: 60, bg: 'linear-gradient(to bottom, #87CEEB, #E0F6FF)' },
+        { threshold: 20, emoji: '🌱', name: '发芽期', size: 80, bg: 'linear-gradient(to bottom, #90CAF9, #E1F5FE)' },
+        { threshold: 40, emoji: '🌿', name: '幼苗期', size: 100, bg: 'linear-gradient(to bottom, #81D4FA, #E1F5FE)' },
+        { threshold: 60, emoji: '🌳', name: '成熟期', size: 150, bg: 'linear-gradient(to bottom, #4FC3F7, #E1F5FE)' },
+        { threshold: 80, emoji: '🌸', name: '开花期', size: 160, bg: 'linear-gradient(to bottom, #FFCDD2, #FFF3E0)' },
+        { threshold: 100, emoji: '🌻', name: '结籽', size: 160, bg: 'linear-gradient(to bottom, #FFE082, #FFF8E1)' }
+    ];
+
+    const EVENT_TYPES = {
+        KID: { emoji: '🏃', name: '熊孩子', type: 'bad', speed: 1.5, dps: 3, hp: 1 },
+        SHEEP: { emoji: '🐑', name: '绵羊', type: 'sheep_random', speed: 0.5, dps: 1.5, hp: 2 },
+        COW: { emoji: '🐄', name: '奶牛', type: 'sheep_random', speed: 0.4, dps: 2, hp: 3 },
+        UNKNOWN_BUG: { emoji: '❓', name: '未知昆虫', type: 'unknown_bug', speed: 0, dps: 0, hp: 1, spawnOnPlant: true },
+        TOURIST: { emoji: '🚶', name: '游客', type: 'tourist_random', speed: 2.5, hp: 1 }
+    };
+
+    const SPECIFIC_BUGS = [
+        { emoji: '🐛', name: '草原毛虫', type: 'bad', effect: -15, msg: '草原毛虫大口吃掉了叶子！进度 -15%' },
+        { emoji: '🦗', name: '西藏飞蝗', type: 'bad', effect: -20, msg: '西藏飞蝗席卷而来！进度 -20%' },
+        { emoji: '🦋', name: '蝴蝶', type: 'good', effect: 10, msg: '蝴蝶翩翩起舞，帮助授粉！进度 +10%' },
+        { emoji: '🐝', name: '蜜蜂', type: 'good', effect: 15, msg: '勤劳的蜜蜂带来了养分！进度 +15%' }
+    ];
+
+    const TOURIST_ACTIONS = [
+        { name: '施肥', type: 'good', effect: 10, msg: '好心游客给植物施了肥！进度 +10%' },
+        { name: '捡垃圾', type: 'good', effect: 5, msg: '热心游客捡走了周围的垃圾！进度 +5%' },
+        { name: '踩踏', type: 'bad', effect: -10, msg: '糟糕！游客不小心踩到了植物！进度 -10%' },
+        { name: '乱扔垃圾', type: 'bad', effect: -5, msg: '游客乱扔垃圾污染了环境！进度 -5%' }
+    ];
+
+    const SHEEP_ACTIONS = [
+        { name: '驱赶', type: 'neutral', effect: 0, msg: '✔️ 成功赶走了它！', chance: 0.7 },
+        { name: '施肥', type: 'good', effect: 8, msg: '💩 它留下了一坨天然肥料！进度 +8%', chance: 0.3 }
+    ];
+
+    // --- 游戏状态 ---
+    let growth = 0;
+    let currentStageIndex = 0;
+    let isGameOver = false;
+    let gameLoopInterval;
+    let eventSpawnInterval;
+    let entities = [];
+
+    // DOM 元素
+    const plantEl = document.getElementById('plant');
+    const progressBar = document.getElementById('progress-bar');
+    const stageText = document.getElementById('stage-text');
+    const logContainer = document.getElementById('log-container');
+    const gameContainer = document.getElementById('game-container');
+    const gameOverScreen = document.getElementById('game-over');
+
+    // --- 核心逻辑 ---
+    function startGame() {
+        growth = 0;
+        currentStageIndex = 0;
+        isGameOver = false;
+        entities.forEach(e => e.el.remove());
+        entities = [];
+        
+        updateStage();
+        updateUI();
+        gameOverScreen.style.display = 'none';
+        logMsg("游戏开始！保护你的植物！", "#4CAF50");
+
+        if (gameLoopInterval) clearInterval(gameLoopInterval);
+        if (eventSpawnInterval) clearInterval(eventSpawnInterval);
+
+        gameLoopInterval = setInterval(gameTick, 50); // 每秒 20 次
+        eventSpawnInterval = setInterval(spawnRandomEvent, 2000);
+    }
+
+    function gameTick() {
+        if (isGameOver) return;
+
+        // 自然生长: 每秒 0.8% (大约 2 分钟通关)
+        changeGrowth(0.8 / 20);
+
+        // 处理实体
+        const plantX = window.innerWidth / 2;
+        
+        for (let i = entities.length - 1; i >= 0; i--) {
+            let entity = entities[i];
+            
+            if (entity.state === 'moving') {
+                entity.x += entity.vx;
+                entity.el.style.left = entity.x + 'px';
+                
+                // 检查是否到达植物中心区域 (50px 容差)
+                if (Math.abs(entity.x - plantX) < 50 && !entity.config.spawnOnPlant) {
+                    if (entity.config.type === 'bad' || entity.config.type === 'good_stay') {
+                        entity.state = 'acting';
+                        entity.el.style.animation = 'none'; // 停止行走动画
+                        if (entity.config.name === '熊孩子') logMsg("⚠️ 熊孩子踩踏植物！快赶走！", "#F44336");
+                        if (entity.config.type === 'sheep_random') logMsg(`⚠️ ${entity.config.name}开始吃叶子了！快赶走！`, "#F44336");
+                    }
+                }
+                
+                // 走出屏幕移除
+                if (entity.x < -100 || entity.x > window.innerWidth + 100) {
+                    entity.el.remove();
+                    entities.splice(i, 1);
+                }
+            } else if (entity.state === 'acting') {
+                // 每秒触发效果
+                if (entity.config.type === 'bad') {
+                    changeGrowth(-entity.config.dps / 20);
+                    if (Math.random() < 0.1) showFloatingText("-", "red", plantX + (Math.random()*40-20), window.innerHeight*0.7);
+                } else if (entity.config.type === 'good_stay') {
+                    changeGrowth(entity.config.hps / 20);
+                    if (Math.random() < 0.1) showFloatingText("+", "#4CAF50", plantX + (Math.random()*40-20), window.innerHeight*0.7);
+                }
+            }
+        }
+    }
+
+    function changeGrowth(amount) {
+        if (isGameOver) return;
+        growth += amount;
+        if (growth < 0) growth = 0;
+        if (growth >= 100) {
+            growth = 100;
+            winGame();
+        }
+        updateUI();
+        checkStage();
+    }
+
+    function updateUI() {
+        progressBar.style.width = growth + '%';
+        let stageName = STAGES[currentStageIndex].name;
+        stageText.innerText = `${stageName} ${Math.floor(growth)}%`;
+        
+        // 进度条颜色警告
+        if (entities.some(e => e.state === 'acting' && e.config.type === 'bad')) {
+            progressBar.style.background = 'linear-gradient(90deg, #F44336, #FF9800)';
+        } else {
+            progressBar.style.background = 'linear-gradient(90deg, #4CAF50, #8BC34A)';
+        }
+    }
+
+    function checkStage() {
+        let newStage = 0;
+        for (let i = 0; i < STAGES.length; i++) {
+            if (growth >= STAGES[i].threshold) {
+                newStage = i;
+            }
+        }
+        if (newStage !== currentStageIndex) {
+            currentStageIndex = newStage;
+            updateStage();
+            logMsg(`🎉 植物进化到了: ${STAGES[currentStageIndex].name}`, "#2196F3");
+        }
+    }
+
+    function updateStage() {
+        const stage = STAGES[currentStageIndex];
+        plantEl.innerText = stage.emoji;
+        plantEl.style.fontSize = stage.size + 'px';
+        document.body.style.background = stage.bg;
+    }
+
+    function winGame() {
+        isGameOver = true;
+        clearInterval(gameLoopInterval);
+        clearInterval(eventSpawnInterval);
+        updateStage();
+        setTimeout(() => {
+            gameOverScreen.style.display = 'flex';
+        }, 1000);
+    }
+
+    // --- 交互与事件 ---
+    function touchPlant() {
+        if (isGameOver) return;
+        // 玩家点击植物，产生轻微互动
+        plantEl.style.transform = 'translateX(-50%) scale(0.9)';
+        setTimeout(() => {
+            plantEl.style.transform = 'translateX(-50%) scale(1)';
+        }, 100);
+    }
+
+    function spawnRandomEvent() {
+        if (isGameOver || Math.random() > 0.6) return; // 40% 概率不生成
+
+        let availableEvents = [];
+        // 根据阶段开放不同事件
+        availableEvents.push(EVENT_TYPES.TOURIST);
+        if (currentStageIndex >= 1) availableEvents.push(EVENT_TYPES.KID);
+        if (currentStageIndex >= 2) {
+            availableEvents.push(EVENT_TYPES.SHEEP);
+            availableEvents.push(EVENT_TYPES.COW);
+        }
+        if (currentStageIndex >= 3) availableEvents.push(EVENT_TYPES.UNKNOWN_BUG);
+
+        const config = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+        createEntity(config);
+    }
+
+    function createEntity(config) {
+        const el = document.createElement('div');
+        el.className = 'entity';
+        el.innerText = config.emoji;
+        
+        let startX, vx;
+        const groundY = window.innerHeight * 0.75 - 30; // 站在地上
+
+        if (config.spawnOnPlant) {
+            // 直接生成在植物身上
+            startX = window.innerWidth / 2 + (Math.random() * 60 - 30);
+            el.style.bottom = '25vh';
+            el.style.transform = `translateY(-${Math.random() * 100}px)`;
+            vx = 0;
+            if (config.type === 'unknown_bug') {
+                logMsg(`❓ 发现未知昆虫！点击查看！`, "#FF9800");
+                // 让未知昆虫有一个闪烁的效果吸引点击
+                el.style.animation = 'breathe 1s infinite alternate';
+            } else {
+                logMsg(`⚠️ 发现害虫！快点击消灭！`, "#F44336");
+            }
+        } else {
+            // 从屏幕两侧出现
+            const fromLeft = Math.random() > 0.5;
+            startX = fromLeft ? -80 : window.innerWidth + 80;
+            vx = fromLeft ? config.speed : -config.speed;
+            
+            // 如果是游客或熊孩子，面向前进方向
+            if (!fromLeft) {
+                el.style.transform = 'scaleX(-1)';
+            }
+            
+            el.style.bottom = '25vh';
+            el.style.animation = 'walk 0.5s infinite alternate';
+        }
+
+        el.style.left = startX + 'px';
+        gameContainer.appendChild(el);
+
+        const entity = {
+            el: el,
+            x: startX,
+            vx: vx,
+            config: config,
+            state: config.spawnOnPlant ? 'acting' : 'moving',
+            hp: config.hp
+        };
+
+        // 绑定点击事件 (兼容触摸)
+        el.onpointerdown = (e) => {
+            e.stopPropagation(); // 阻止事件冒泡到背景
+            handleEntityClick(entity);
+        };
+
+        entities.push(entity);
+    }
+
+    function handleEntityClick(entity) {
+        if (isGameOver) return;
+        
+        entity.hp--;
+        
+        // 视觉反馈
+        entity.el.style.filter = 'brightness(2) drop-shadow(0 0 10px white)';
+        setTimeout(() => entity.el.style.filter = '', 100);
+
+        if (entity.hp <= 0) {
+            // 根据类型处理结算
+            if (entity.config.type === 'bad') {
+                logMsg(`✔️ 赶走了 ${entity.config.name}!`, "#4CAF50");
+                showFloatingText("赶走!", "#FFEB3B", entity.x, window.innerHeight*0.7);
+            } else if (entity.config.type === 'sheep_random') {
+                // 根据概率决定是赶走还是施肥
+                const rand = Math.random();
+                let cumulativeChance = 0;
+                let selectedAction = SHEEP_ACTIONS[0];
+                
+                for (let action of SHEEP_ACTIONS) {
+                    cumulativeChance += action.chance;
+                    if (rand <= cumulativeChance) {
+                        selectedAction = action;
+                        break;
+                    }
+                }
+                
+                logMsg(selectedAction.msg, selectedAction.type === 'good' ? "#8BC34A" : "#4CAF50");
+                changeGrowth(selectedAction.effect);
+                
+                if (selectedAction.effect > 0) {
+                    showFloatingText(`+${selectedAction.effect}%`, "#8BC34A", entity.x, window.innerHeight*0.7);
+                } else {
+                    showFloatingText("赶走!", "#FFEB3B", entity.x, window.innerHeight*0.7);
+                }
+            } else if (entity.config.type === 'tourist_random') {
+                const action = TOURIST_ACTIONS[Math.floor(Math.random() * TOURIST_ACTIONS.length)];
+                logMsg(action.msg, action.type === 'good' ? "#9C27B0" : "#F44336");
+                changeGrowth(action.effect);
+                const floatColor = action.type === 'good' ? "#4CAF50" : "#F44336";
+                const prefix = action.effect > 0 ? "+" : "";
+                showFloatingText(`${action.name} ${prefix}${action.effect}%`, floatColor, entity.x, window.innerHeight*0.7);
+            } else if (entity.config.type === 'unknown_bug') {
+                const bug = SPECIFIC_BUGS[Math.floor(Math.random() * SPECIFIC_BUGS.length)];
+                logMsg(bug.msg, bug.type === 'good' ? "#4CAF50" : "#F44336");
+                changeGrowth(bug.effect);
+                
+                // 原地显示出真实的虫子
+                showFloatingText(bug.emoji, "#fff", entity.x, window.innerHeight*0.7 - 40);
+                
+                const floatColor = bug.type === 'good' ? "#4CAF50" : "#F44336";
+                const prefix = bug.effect > 0 ? "+" : "";
+                showFloatingText(`${prefix}${bug.effect}%`, floatColor, entity.x, window.innerHeight*0.7);
+            } else if (entity.config.name === '蜜蜂') {
+                logMsg(`💨 哎呀，你把正在授粉的蜜蜂赶走了...`, "#9E9E9E");
+                showFloatingText("飞走", "#9E9E9E", entity.x, window.innerHeight*0.7);
+            }
+            
+            entity.el.remove();
+            entities = entities.filter(e => e !== entity);
+        }
+    }
+
+    // --- 工具函数 ---
+    function logMsg(text, color = "#fff") {
+        const msg = document.createElement('div');
+        msg.className = 'log-msg';
+        msg.innerText = text;
+        msg.style.borderLeft = `4px solid ${color}`;
+        logContainer.appendChild(msg);
+        
+        // 保持最多显示 3 条
+        if (logContainer.children.length > 3) {
+            logContainer.children[0].remove();
+        }
+        
+        setTimeout(() => {
+            if (msg.parentNode) msg.remove();
+        }, 3000);
+    }
+
+    function showFloatingText(text, color, x, y) {
+        const el = document.createElement('div');
+        el.className = 'float-text';
+        el.innerText = text;
+        el.style.color = color;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        gameContainer.appendChild(el);
+        
+        setTimeout(() => el.remove(), 1000);
+    }
+
+    // 启动游戏
+    startGame();
+
+</script>
+</body>
+</html>
